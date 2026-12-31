@@ -55,6 +55,9 @@
   --green:        #2E7D52;
   --blue:         #51859A;
 
+  /* Motion tokens */
+  --ease-out:     cubic-bezier(0.23, 1, 0.32, 1);
+
   --shadow-sm:    0 2px 8px rgba(40,66,77,0.06);
   --shadow:       0 8px 28px rgba(40,66,77,0.10);
   --shadow-lg:    0 20px 50px rgba(40,66,77,0.15);
@@ -269,7 +272,7 @@ body {
   border:2px solid transparent;
   border-radius:18px; padding:14px 10px;
   display:flex; flex-direction:column; align-items:center; gap:9px;
-  transition:all 0.3s ease;
+  transition:background-color 0.2s ease, border-color 0.2s ease;
 }
 .person-card.confirmed {
   background:linear-gradient(180deg, rgba(109,143,59,0.14), rgba(109,143,59,0.05));
@@ -297,11 +300,11 @@ body {
   font-family:inherit; font-size:11.5px; font-weight:700;
   border:none; border-radius:3px; cursor:pointer;
   display:flex; align-items:center; justify-content:center; gap:5px;
-  transition:all 0.2s; letter-spacing:0.5px;
+  transition:transform 0.16s var(--ease-out); letter-spacing:0.5px;
   text-transform:uppercase; font-size:10px;
   box-shadow:0 3px 10px rgba(40,66,77,0.2);
 }
-.confirm-btn:active { transform:scale(0.96); }
+.confirm-btn:active { transform:scale(0.97); }
 .confirm-btn.done {
   background:linear-gradient(135deg, var(--green) 0%, #8cb554 100%);
   pointer-events:none;
@@ -541,11 +544,11 @@ body {
 }
 .attendance-progress-yes {
   background:linear-gradient(90deg, var(--green), #8cb554);
-  transition:width 0.4s ease;
+  transition:width 0.4s var(--ease-out);
 }
 .attendance-progress-no {
   background:var(--red);
-  transition:width 0.4s ease;
+  transition:width 0.4s var(--ease-out);
 }
 
 /* INSTRUCTIONS */
@@ -574,6 +577,11 @@ body {
   padding:9px 12px;
   border-bottom:1px solid rgba(26,31,38,0.05);
   transition:background 0.15s;
+}
+/* Row travelling to its new place after a Yes/No answer */
+.team-row.is-moving {
+  position:relative; z-index:1;
+  background-color:#F3F6F2; box-shadow:var(--shadow);
 }
 .team-row:last-child { border-bottom:none; }
 .team-row.is-yes { background:rgba(109,143,59,0.06); }
@@ -617,7 +625,7 @@ body {
   padding:5px 10px; font-size:10.5px; font-weight:800;
   border:1.5px solid; border-radius:8px;
   font-family:inherit; cursor:pointer;
-  transition:all 0.15s; letter-spacing:0.3px;
+  transition:transform 0.16s var(--ease-out); letter-spacing:0.3px;
   background:#fff; min-width:46px;
 }
 .team-btn.yes-btn {
@@ -626,7 +634,7 @@ body {
 .team-btn.no-btn {
   color:var(--red); border-color:rgba(209,69,69,0.3);
 }
-.team-btn:active { transform:scale(0.92); }
+.team-btn:active { transform:scale(0.95); }
 
 .team-btn.yes-btn.active {
   background:var(--green); color:#fff; border-color:var(--green);
@@ -761,19 +769,24 @@ body {
 .modal-backdrop {
   position:fixed; inset:0; background:rgba(26,31,38,0.6);
   backdrop-filter:blur(8px); z-index:200;
-  display:none; align-items:center; justify-content:center;
-  padding:20px; animation:fadeIn 0.2s ease;
+  display:flex; align-items:center; justify-content:center;
+  padding:20px; opacity:0; visibility:hidden;
+  transition:opacity 0.15s var(--ease-out), visibility 0s linear 0.15s;
 }
-.modal-backdrop.show { display:flex; }
+.modal-backdrop.show {
+  opacity:1; visibility:visible;
+  transition:opacity 0.22s var(--ease-out), visibility 0s;
+}
 @keyframes fadeIn { from{opacity:0} to{opacity:1} }
 .modal {
   background:var(--surface); border-radius:4px;
   padding:26px 24px 22px; max-width:380px; width:100%;
   box-shadow:0 24px 60px rgba(0,0,0,0.28);
   border-top:3px solid var(--dark-teal);
-  animation:slideUp 0.3s cubic-bezier(.2,1.1,.3,1.1);
+  transform:scale(0.96);
+  transition:transform 0.22s var(--ease-out);
 }
-@keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+.modal-backdrop.show .modal { transform:none; }
 .modal-icon {
   width:54px; height:54px; border-radius:18px;
   background:linear-gradient(135deg, var(--blaze), var(--blaze-light));
@@ -967,7 +980,7 @@ body {
   flex:1; padding:8px; border:none; background:transparent;
   font-family:inherit; font-size:11px; font-weight:700;
   color:var(--muted); border-radius:8px; cursor:pointer;
-  letter-spacing:0.5px; transition:all 0.15s;
+  letter-spacing:0.5px; transition:background-color 0.15s ease, color 0.15s ease;
 }
 .admin-tab.active {
   background:var(--dark-teal); color:#fff;
@@ -997,6 +1010,22 @@ body {
   .title { font-size:22px; }
   .current-title { font-size:16px; }
   .header { height:160px; }
+}
+
+/* Reduced motion: keep fades and colour, drop movement and endless loops */
+@media (prefers-reduced-motion: reduce) {
+  .logo-mark img, .year-badge, .title-overline, .title, .subtitle, .header-icon-emoji,
+  .confirmed-card, .attendance-card.show {
+    animation:fadeIn 0.2s ease both;
+  }
+  .current-tag::before, .confirmed-card::before, .confirmed-emoji-row span,
+  .confirmed-live-dot, .skeleton, .modal-input.error {
+    animation:none;
+  }
+  .attendance-progress-yes, .attendance-progress-no, .modal { transition:none; }
+  .modal { transform:none; }
+  .toast { transform:translateX(-50%); opacity:0; transition:opacity 0.2s ease; }
+  .toast.show { opacity:1; }
 }
 </style>
 </head>
@@ -1121,15 +1150,15 @@ body {
     <!-- Summary stats -->
     <div class="attendance-stats">
       <div class="stat-card yes">
-        <div class="stat-num" id="statYes">0</div>
+        <number-flow class="stat-num" id="statYes">0</number-flow>
         <div class="stat-label">✓ Yes</div>
       </div>
       <div class="stat-card no">
-        <div class="stat-num" id="statNo">0</div>
+        <number-flow class="stat-num" id="statNo">0</number-flow>
         <div class="stat-label">✗ No</div>
       </div>
       <div class="stat-card pending">
-        <div class="stat-num" id="statPending">0</div>
+        <number-flow class="stat-num" id="statPending">0</number-flow>
         <div class="stat-label">◷ Pending</div>
       </div>
     </div>
@@ -1263,6 +1292,10 @@ body {
   </div>
 </div>
 <script>
+/*! number-flow 0.6.2 | MIT License | Copyright (c) Maxwell Barvian | github.com/barvian/number-flow */
+(()=>{var u=!0;var I=globalThis.process?.env?.NODE_ENV,Q=I&&!I.toLowerCase().startsWith("prod");var gt=String.raw,D=String.raw,X=u&&(()=>{try{document.createElement("div").animate({opacity:0},{easing:"linear(0, 1)"})}catch{return!1}return!0})(),H=u&&typeof CSS<"u"&&CSS.supports&&CSS.supports("line-height","mod(1,1)"),k=u&&typeof matchMedia<"u"?matchMedia("(prefers-reduced-motion: reduce)"):null,b="--_number-flow-d-opacity",A="--_number-flow-d-width",w="--_number-flow-dx",R="--_number-flow-d",z=(()=>{try{return CSS.registerProperty({name:b,syntax:"<number>",inherits:!1,initialValue:"0"}),CSS.registerProperty({name:w,syntax:"<length>",inherits:!0,initialValue:"0px"}),CSS.registerProperty({name:A,syntax:"<number>",inherits:!1,initialValue:"0"}),CSS.registerProperty({name:R,syntax:"<number>",inherits:!0,initialValue:"0"}),!0}catch{return!1}})(),C="round(nearest, calc(var(--number-flow-mask-height, 0.25em) / 2), 1px)",m=`calc(${C} * 2)`,L="var(--number-flow-mask-width, 0.5em)",g=`calc(${L} / var(--scale-x))`,S="#000 0, transparent 71%",T=D`:host{display:inline-block;direction:ltr;white-space:nowrap;isolation:isolate;line-height:1}.number,.number__inner{display:inline-block;transform-origin:left top}:host([data-will-change]) :is(.number,.number__inner,.section,.digit,.digit__num,.symbol){will-change:transform}.number{--scale-x:calc(1 + var(${A}) / var(--width));transform:translateX(var(${w})) scaleX(var(--scale-x));margin:0 calc(-1 * ${L});position:relative;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 ${g},#000 calc(100% - ${g}),transparent ),linear-gradient(to bottom,transparent 0,#000 ${m},#000 calc(100% - ${m}),transparent 100% ),radial-gradient(at bottom right,${S}),radial-gradient(at bottom left,${S}),radial-gradient(at top left,${S}),radial-gradient(at top right,${S});-webkit-mask-size:100% calc(100% - ${m} * 2),calc(100% - ${g} * 2) 100%,${g} ${m},${g} ${m},${g} ${m},${g} ${m};-webkit-mask-position:center,center,top left,top right,bottom right,bottom left;-webkit-mask-repeat:no-repeat}.number__inner{padding:${C} ${L};transform:scaleX(calc(1 / var(--scale-x))) translateX(calc(-1 * var(${w})))}:host > :not(.number){z-index:5}.section,.symbol{display:inline-block;position:relative;isolation:isolate}.section::after{content:'\200b';display:inline-block}.section--justify-left{transform-origin:center left}.section--justify-right{transform-origin:center right}.section > [inert],.symbol > [inert]{margin:0 !important;position:absolute !important;z-index:-1}.digit{display:inline-block;position:relative;--c:var(--current) + var(${R})}.digit__num,.number .section::after{padding:${C} 0}.digit__num{display:inline-block;--offset-raw:mod(var(--length) + var(--n) - mod(var(--c),var(--length)),var(--length));--offset:calc( var(--offset-raw) - var(--length) * round(down,var(--offset-raw) / (var(--length) / 2),1) );--y:clamp(-100%,var(--offset) * 100%,100%);transform:translateY(var(--y))}.digit__num[inert]{position:absolute;top:0;left:50%;transform:translateX(-50%) translateY(var(--y))}.digit:not(.is-spinning) .digit__num[inert]{display:none}.symbol__value{display:inline-block;mix-blend-mode:plus-lighter;white-space:pre}.section--justify-left .symbol > [inert]{left:0}.section--justify-right .symbol > [inert]{right:0}.animate-presence{opacity:calc(1 + var(${b}))}`,Y=u&&typeof HTMLElement<"u"?HTMLElement:class{},Z=D`:host{display:inline-block;direction:ltr;white-space:nowrap;line-height:1}span{display:inline-block}:host([data-will-change]) span{will-change:transform}.number,.digit{padding:${C} 0}.symbol{white-space:pre}`;var q=(n="")=>D`:where(number-flow${n}){line-height:1}number-flow${n} > span{font-kerning:none;display:inline-block;padding:${m} 0}`;var f=(n,t,e)=>{let i=document.createElement(n),[s,r]=Array.isArray(t)?[void 0,t]:[t,e];return s&&Object.assign(i,s),r?.forEach(a=>i.appendChild(a)),i},it=(n,t)=>{var e;return t==="left"?n.offsetLeft:(((e=n.offsetParent instanceof HTMLElement?n.offsetParent:null)==null?void 0:e.offsetWidth)??0)-n.offsetWidth-n.offsetLeft},st=n=>n.offsetWidth>0&&n.offsetHeight>0,J=(n,t)=>{u&&typeof HTMLElement<"u"&&typeof customElements<"u"&&!customElements.get(n)&&customElements.define(n,t)};function nt(n,t,{reverse:e=!1}={}){let i=n.length;for(let s=e?i-1:0;e?s>=0:s<i;e?s--:s++)t(n[s],s)}function G(n,t,e,i){let s=t.formatToParts(n);e&&s.unshift({type:"prefix",value:e}),i&&s.push({type:"suffix",value:i});let r=[],a=[],o=[],c=[],p={},d=h=>`${h}:${p[h]=(p[h]??-1)+1}`,v="",y=!1,_=!1;for(let h of s){v+=h.value;let l=h.type==="minusSign"||h.type==="plusSign"?"sign":h.type;l==="integer"?(y=!0,a.push(...h.value.split("").map(P=>({type:l,value:parseInt(P)})))):l==="group"?a.push({type:l,value:h.value}):l==="decimal"?(_=!0,o.push({type:l,value:h.value,key:d(l)})):l==="fraction"?o.push(...h.value.split("").map(P=>({type:l,value:parseInt(P),key:d(l),pos:-1-p[l]}))):(y||_?c:r).push({type:l,value:h.value,key:d(l)})}let F=[];for(let h=a.length-1;h>=0;h--){let l=a[h];F.unshift(l.type==="integer"?{...l,key:d(l.type),pos:p[l.type]}:{...l,key:d(l.type)})}return{pre:r,integer:F,fraction:o,post:c,valueAsString:v,value:typeof n=="string"?parseFloat(n):n}}var V=H&&X&&z,$=class extends Y{constructor(){super(),this.created=!1,this.batched=!1,this._preUpdated=!1;let{animated:t,...e}=this.constructor.defaultProps;this._animated=this.computedAnimated=t,Object.assign(this,e)}get animated(){return this._animated}set animated(t){var e;this.animated!==t&&(this._animated=t,(e=this.shadowRoot)==null||e.getAnimations().forEach(i=>i.finish()))}set data(t){var e,i;if(t==null||t===this._data)return;let{pre:s,integer:r,fraction:a,post:o,value:c}=t;if(this.created){let p=this._data;this._data=t,this.computedTrend=typeof this.trend=="function"?this.trend(p.value,c):this.trend,this.computedAnimated=V&&this._animated&&(!this.respectMotionPreference||!((e=k)!=null&&e.matches))&&st(this)&&this.ownerDocument.visibilityState==="visible",(i=this.plugins)==null||i.forEach(d=>{var v;return(v=d.onUpdate)==null?void 0:v.call(d,t,p,this)}),this.batched||this.willUpdate(),this._pre.update(s),this._num.update({integer:r,fraction:a}),this._post.update(o),this.batched||this.didUpdate()}else{this._data=t,this.attachShadow({mode:"open"});try{this._internals??(this._internals=this.attachInternals()),this._internals.role="img"}catch{}let p=document.createElement("style");this.nonce&&(p.nonce=this.nonce),p.textContent=T,this.shadowRoot.appendChild(p),this._pre=new M(this,s,{justify:"right",part:"left"}),this.shadowRoot.appendChild(this._pre.el),this._num=new W(this,r,a),this.shadowRoot.appendChild(this._num.el),this._post=new M(this,o,{justify:"left",part:"right"}),this.shadowRoot.appendChild(this._post.el),this.created=!0}try{this._internals.ariaLabel=t.valueAsString}catch{}}willUpdate(){var t;this._preUpdated=V&&this._animated&&(!this.respectMotionPreference||!((t=k)!=null&&t.matches))&&this.ownerDocument.visibilityState==="visible",this._preUpdated&&(this._pre.willUpdate(),this._num.willUpdate(),this._post.willUpdate())}didUpdate(){if(!this.computedAnimated||!this._preUpdated)return;this._abortAnimationsFinish?this._abortAnimationsFinish.abort():this.dispatchEvent(new Event("animationsstart")),this._pre.didUpdate(),this._num.didUpdate(),this._post.didUpdate();let t=new AbortController;Promise.all(this.shadowRoot.getAnimations().map(e=>e.finished)).then(()=>{t.signal.aborted||(this.dispatchEvent(new Event("animationsfinish")),this._abortAnimationsFinish=void 0)}),this._abortAnimationsFinish=t}};$.defaultProps={transformTiming:{duration:900,easing:"linear(0,.005,.019,.039,.066,.096,.129,.165,.202,.24,.278,.316,.354,.39,.426,.461,.494,.526,.557,.586,.614,.64,.665,.689,.711,.731,.751,.769,.786,.802,.817,.831,.844,.856,.867,.877,.887,.896,.904,.912,.919,.925,.931,.937,.942,.947,.951,.955,.959,.962,.965,.968,.971,.973,.976,.978,.98,.981,.983,.984,.986,.987,.988,.989,.99,.991,.992,.992,.993,.994,.994,.995,.995,.996,.996,.9963,.9967,.9969,.9972,.9975,.9977,.9979,.9981,.9982,.9984,.9985,.9987,.9988,.9989,1)"},spinTiming:void 0,opacityTiming:{duration:450,easing:"ease-out"},animated:!0,trend:(n,t)=>Math.sign(t-n),respectMotionPreference:!0,plugins:void 0,digits:void 0};var W=class{constructor(t,e,i,{className:s,...r}={}){this.flow=t,this._integer=new j(t,e,{justify:"right",part:"integer"}),this._fraction=new j(t,i,{justify:"left",part:"fraction"}),this._inner=f("span",{className:"number__inner"},[this._integer.el,this._fraction.el]),this.el=f("span",{...r,part:"number",className:`number ${s??""}`},[this._inner])}willUpdate(){this._prevWidth=this.el.offsetWidth,this._prevLeft=this.el.getBoundingClientRect().left,this._integer.willUpdate(),this._fraction.willUpdate()}update({integer:t,fraction:e}){this._integer.update(t),this._fraction.update(e)}didUpdate(){let t=this.el.getBoundingClientRect();this._integer.didUpdate(),this._fraction.didUpdate();let e=this._prevLeft-t.left,i=this.el.offsetWidth,s=this._prevWidth-i;this.el.style.setProperty("--width",String(i)),this.el.animate({[w]:[`${e}px`,"0px"],[A]:[s,0]},{...this.flow.transformTiming,composite:"accumulate"})}},U=class{constructor(t,e,{justify:i,className:s,...r},a){this.flow=t,this.children=new Map,this.onCharRemove=c=>()=>{this.children.delete(c)},this.justify=i;let o=e.map(c=>this.addChar(c).el);this.el=f("span",{...r,className:`section section--justify-${i} ${s??""}`},a?a(o):o)}addChar(t,{startDigitsAtZero:e=!1,...i}={}){let s=t.type==="integer"||t.type==="fraction"?new E(this,t.type,e?0:t.value,t.pos,{...i,onRemove:this.onCharRemove(t.key)}):new O(this,t.type,t.value,{...i,onRemove:this.onCharRemove(t.key)});return this.children.set(t.key,s),s}unpop(t){t.el.removeAttribute("inert"),t.el.style.top="",t.el.style[this.justify]=""}pop(t){t.forEach(e=>{e.el.style.top=`${e.el.offsetTop}px`,e.el.style[this.justify]=`${it(e.el,this.justify)}px`}),t.forEach(e=>{e.el.setAttribute("inert",""),e.present=!1})}addNewAndUpdateExisting(t){let e=new Map,i=new Map,s=this.justify==="left",r=s?"prepend":"append";if(nt(t,a=>{let o;this.children.has(a.key)?(o=this.children.get(a.key),i.set(a,o),this.unpop(o),o.present=!0):(o=this.addChar(a,{startDigitsAtZero:!0,animateIn:!0}),e.set(a,o)),this.el[r](o.el)},{reverse:s}),this.flow.computedAnimated){let a=this.el.getBoundingClientRect();e.forEach(o=>{o.willUpdate(a)})}e.forEach((a,o)=>{a.update(o.value)}),i.forEach((a,o)=>{a.update(o.value)})}willUpdate(){let t=this.el.getBoundingClientRect();this._prevOffset=t[this.justify],this.children.forEach(e=>e.willUpdate(t))}didUpdate(){let t=this.el.getBoundingClientRect();this.children.forEach(s=>s.didUpdate(t));let e=t[this.justify],i=this._prevOffset-e;i&&this.children.size&&this.el.animate({transform:[`translateX(${i}px)`,"none"]},{...this.flow.transformTiming,composite:"accumulate"})}},j=class extends U{update(t){let e=new Map;this.children.forEach((i,s)=>{t.find(r=>r.key===s)||e.set(s,i),this.unpop(i)}),this.addNewAndUpdateExisting(t),e.forEach(i=>{i instanceof E&&i.update(0)}),this.pop(e)}},M=class extends U{update(t){let e=new Map;this.children.forEach((i,s)=>{t.find(r=>r.key===s)||e.set(s,i)}),this.pop(e),this.addNewAndUpdateExisting(t)}},x=class{constructor(t,e,{onRemove:i,animateIn:s=!1}={}){this.flow=t,this.el=e,this._present=!0,this._remove=()=>{var r;this.el.remove(),(r=this._onRemove)==null||r.call(this)},this.el.classList.add("animate-presence"),this.flow.computedAnimated&&s&&this.el.animate({[b]:[-.9999,0]},{...this.flow.opacityTiming,composite:"accumulate"}),this._onRemove=i}get present(){return this._present}set present(t){if(this._present!==t){if(this._present=t,t?this.el.removeAttribute("inert"):this.el.setAttribute("inert",""),!this.flow.computedAnimated){t||this._remove();return}this.el.style.setProperty("--_number-flow-d-opacity",t?"0":"-.999"),this.el.animate({[b]:t?[-.9999,0]:[.999,0]},{...this.flow.opacityTiming,composite:"accumulate"}),t?this.flow.removeEventListener("animationsfinish",this._remove):this.flow.addEventListener("animationsfinish",this._remove,{once:!0})}}},N=class extends x{constructor(t,e,i,s){super(t.flow,i,s),this.section=t,this.value=e,this.el=i}},E=class extends N{constructor(t,e,i,s,r){var a,o;let c=(((o=(a=t.flow.digits)==null?void 0:a[s])==null?void 0:o.max)??9)+1,p=Array.from({length:c}).map((v,y)=>{let _=f("span",{className:"digit__num"},[document.createTextNode(String(y))]);return y!==i&&_.setAttribute("inert",""),_.style.setProperty("--n",String(y)),_}),d=f("span",{part:`digit ${e}-digit`,className:"digit"},p);d.style.setProperty("--current",String(i)),d.style.setProperty("--length",String(c)),super(t,i,d,r),this.pos=s,this._onAnimationsFinish=()=>{this.el.classList.remove("is-spinning")},this._numbers=p,this.length=c}willUpdate(t){let e=this.el.getBoundingClientRect();this._prevValue=this.value;let i=e[this.section.justify]-t[this.section.justify],s=e.width/2;this._prevCenter=this.section.justify==="left"?i+s:i-s}update(t){this.el.style.setProperty("--current",String(t)),this._numbers.forEach((e,i)=>i===t?e.removeAttribute("inert"):e.setAttribute("inert","")),this.value=t}didUpdate(t){let e=this.el.getBoundingClientRect(),i=e[this.section.justify]-t[this.section.justify],s=e.width/2,r=this.section.justify==="left"?i+s:i-s,a=this._prevCenter-r;a&&this.el.animate({transform:[`translateX(${a}px)`,"none"]},{...this.flow.transformTiming,composite:"accumulate"});let o=this.getDelta();o&&(this.el.classList.add("is-spinning"),this.el.animate({[R]:[-o,0]},{...this.flow.spinTiming??this.flow.transformTiming,composite:"accumulate"}),this.flow.addEventListener("animationsfinish",this._onAnimationsFinish,{once:!0}))}getDelta(){var t;if(this.flow.plugins)for(let s of this.flow.plugins){let r=(t=s.getDelta)==null?void 0:t.call(s,this.value,this._prevValue,this);if(r!=null)return r}let e=this.value-this._prevValue,i=this.flow.computedTrend||Math.sign(e);return i<0&&this.value>this._prevValue?this.value-this.length-this._prevValue:i>0&&this.value<this._prevValue?this.length-this._prevValue+this.value:e}},O=class extends N{constructor(t,e,i,s){let r=f("span",{className:"symbol__value",textContent:i});super(t,i,f("span",{part:`symbol ${e}`,className:"symbol"},[r]),s),this.type=e,this._children=new Map,this._onChildRemove=a=>()=>{this._children.delete(a)},this._children.set(i,new x(this.flow,r,{onRemove:this._onChildRemove(i)}))}willUpdate(t){if(this.type==="decimal")return;let e=this.el.getBoundingClientRect();this._prevOffset=e[this.section.justify]-t[this.section.justify]}update(t){if(this.value!==t){let e=this._children.get(this.value);e&&(e.present=!1);let i=this._children.get(t);if(i)i.present=!0;else{let s=f("span",{className:"symbol__value",textContent:t});this.el.appendChild(s),this._children.set(t,new x(this.flow,s,{animateIn:!0,onRemove:this._onChildRemove(t)}))}}this.value=t}didUpdate(t){if(this.type==="decimal")return;let e=this.el.getBoundingClientRect()[this.section.justify]-t[this.section.justify],i=this._prevOffset-e;i&&this.el.animate({transform:[`translateX(${i}px)`,"none"]},{...this.flow.transformTiming,composite:"accumulate"})}};var K=n=>[Z,q(n),T];var Mt=K(),at="number-flow-connect",rt="number-flow-update";var B=class extends ${constructor(){super(...arguments),this.connected=!1}connectedCallback(){this.connected=!0,this.dispatchEvent(new Event(at,{bubbles:!0}))}disconnectedCallback(){this.connected=!1}get value(){return this._value}update(t){(!this._formatter||this._prevFormat!==this.format||this._prevLocales!==this.locales)&&(this._formatter=new Intl.NumberFormat(this.locales,this.format),this._prevFormat=this.format,this._prevLocales=this.locales),t!=null&&(this._value=t),this.dispatchEvent(new Event(rt,{bubbles:!0})),this.data=G(this._value,this._formatter,this.numberPrefix,this.numberSuffix)}};J("number-flow",B);})();
+</script>
+<script>
 // ════════════════════════════════════════════════════════════
 //  CONFIGURATION
 // ════════════════════════════════════════════════════════════
@@ -1298,6 +1331,17 @@ function showToast(msg, type = '') {
   t.textContent = msg;
   t.className = 'toast show ' + type;
   setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function prefersReducedMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+// Roll a <number-flow> counter to a value (plain text if it isn't supported)
+function setCount(id, value) {
+  const el = document.getElementById(id);
+  if (typeof el.update === 'function') el.update(value);
+  else el.textContent = value;
 }
 
 function setLoading(on) {
@@ -1609,6 +1653,7 @@ async function doConfirm(which) {
 
 // Lightweight CSS confetti — no library, minimal DOM
 function launchConfetti() {
+  if (prefersReducedMotion()) return;
   const colors = ['#ed6b13', '#f4933f', '#6d8f3b', '#8cb554', '#28424d', '#b4c6a8'];
   const burst = document.createElement('div');
   burst.className = 'confetti-burst';
@@ -1830,6 +1875,36 @@ function render() {
   document.getElementById('upcomingSection').style.display = upcoming.length ? '' : 'none';
 }
 
+// Replace the team list, sliding rows whose order changed to their new place.
+// Skips the DOM entirely when nothing changed (the page re-renders every 5s).
+let lastTeamListHtml = null;
+function updateTeamList(listEl, html) {
+  if (html === lastTeamListHtml) return;
+  lastTeamListHtml = html;
+
+  const before = new Map();
+  listEl.querySelectorAll('.team-row').forEach(row => before.set(row.dataset.name, row.offsetTop));
+
+  listEl.innerHTML = html;
+  if (!before.size || prefersReducedMotion()) return;
+
+  // Read every position first, then animate, to avoid layout thrashing
+  const moves = [];
+  listEl.querySelectorAll('.team-row').forEach(row => {
+    const from = before.get(row.dataset.name);
+    const delta = from === undefined ? 0 : from - row.offsetTop;
+    if (delta) moves.push({ row, delta, height: row.offsetHeight });
+  });
+  moves.forEach(({ row, delta, height }) => {
+    // The answered row jumps several places; keep it above the ones making room
+    if (Math.abs(delta) > height * 1.5) row.classList.add('is-moving');
+    row.animate(
+      [{ transform: `translateY(${delta}px)` }, { transform: 'none' }],
+      { duration: 280, easing: 'cubic-bezier(0.77, 0, 0.175, 1)' }
+    ).onfinish = () => row.classList.remove('is-moving');
+  });
+}
+
 function renderAttendance() {
   const attendance = data.attendance || [];
   const members = data.members || [];
@@ -1851,9 +1926,9 @@ function renderAttendance() {
     else if (choice.choice === 'no') noCount++;
   });
 
-  document.getElementById('statYes').textContent = yesCount;
-  document.getElementById('statNo').textContent = noCount;
-  document.getElementById('statPending').textContent = pendingCount;
+  setCount('statYes', yesCount);
+  setCount('statNo', noCount);
+  setCount('statPending', pendingCount);
 
   const total = members.length || 1;
   const yesPct = (yesCount / total) * 100;
@@ -1882,13 +1957,13 @@ function renderAttendance() {
   if (!listEl) return;
 
   if (sortedMembers.length === 0) {
-    listEl.innerHTML = `<div style="padding:24px; text-align:center; color:var(--muted); font-size:12px;">
+    updateTeamList(listEl, `<div style="padding:24px; text-align:center; color:var(--muted); font-size:12px;">
       No team members yet. Admin: add members in the Pairs tab.
-    </div>`;
+    </div>`);
     return;
   }
 
-  listEl.innerHTML = sortedMembers.map(m => {
+  updateTeamList(listEl, sortedMembers.map(m => {
     const choice = choiceMap[m.name];
     const isYes = choice?.choice === 'yes';
     const isNo  = choice?.choice === 'no';
@@ -1897,7 +1972,7 @@ function renderAttendance() {
     const initialsHtml = initials(m.name);
 
     return `
-      <div class="team-row ${rowClass}">
+      <div class="team-row ${rowClass}" data-name="${escapeAttr(m.name)}">
         <div class="team-avatar">${initialsHtml}</div>
         <div class="team-name">
           ${escapeText(m.name)}
@@ -1915,7 +1990,7 @@ function renderAttendance() {
         </div>
       </div>
     `;
-  }).join('');
+  }).join(''));
 }
 
 // ════════════════════════════════════════════════════════════
